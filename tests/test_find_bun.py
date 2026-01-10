@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import sysconfig
 from unittest.mock import patch
 
 import pytest
@@ -17,7 +18,9 @@ class TestFindBunBin:
         """Should find bun in the scripts path."""
         scripts_dir = tmp_path / "scripts"
         scripts_dir.mkdir()
-        bun_path = scripts_dir / "bun"
+        # Use the actual EXE suffix for the current platform
+        exe_suffix = sysconfig.get_config_var("EXE") or ""
+        bun_path = scripts_dir / f"bun{exe_suffix}"
         bun_path.touch()
 
         with patch("sysconfig.get_path", return_value=str(scripts_dir)):
@@ -28,7 +31,9 @@ class TestFindBunBin:
         """Should find bun in user scripts path if not in main scripts."""
         user_scripts = tmp_path / "user_scripts"
         user_scripts.mkdir()
-        bun_path = user_scripts / "bun"
+        # Use the actual EXE suffix for the current platform
+        exe_suffix = sysconfig.get_config_var("EXE") or ""
+        bun_path = user_scripts / f"bun{exe_suffix}"
         bun_path.touch()
 
         def mock_get_path(_name: str, scheme: str | None = None) -> str | None:
