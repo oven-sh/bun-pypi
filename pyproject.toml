@@ -45,6 +45,7 @@ path = "scripts/hatch_build.py"
 
 [project.optional-dependencies]
 dev = [
+    "hatchling>=1.25",
     "pytest>=8.0",
     "pytest-mock>=3.12",
     "ruff>=0.14",
