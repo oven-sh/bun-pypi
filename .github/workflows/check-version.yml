@@ -1,0 +1,66 @@
+name: Check for new Bun version
+
+on:
+  schedule:
+    # Run every hour
+    - cron: '0 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  check-version:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Get current version from pyproject.toml
+        id: current
+        run: |
+          CURRENT_VERSION=$(grep -oP 'version = "\K[^"]+' pyproject.toml)
+          echo "version=$CURRENT_VERSION" >> $GITHUB_OUTPUT
+          echo "Current version: $CURRENT_VERSION"
+
+      - name: Get latest Bun release version
+        id: latest
+        run: |
+          LATEST_VERSION=$(curl -s https://api.github.com/repos/oven-sh/bun/releases/latest | jq -r '.tag_name' | sed 's/^bun-v//')
+          echo "version=$LATEST_VERSION" >> $GITHUB_OUTPUT
+          echo "Latest version: $LATEST_VERSION"
+
+      - name: Compare versions
+        id: compare
+        run: |
+          if [ "${{ steps.current.outputs.version }}" != "${{ steps.latest.outputs.version }}" ]; then
+            echo "needs_update=true" >> $GITHUB_OUTPUT
+            echo "New version available: ${{ steps.latest.outputs.version }}"
+          else
+            echo "needs_update=false" >> $GITHUB_OUTPUT
+            echo "Already up to date"
+          fi
+
+      - name: Update version in pyproject.toml
+        if: steps.compare.outputs.needs_update == 'true'
+        run: |
+          sed -i 's/version = "${{ steps.current.outputs.version }}"/version = "${{ steps.latest.outputs.version }}"/' pyproject.toml
+          echo "Updated pyproject.toml to version ${{ steps.latest.outputs.version }}"
+
+      - name: Create Pull Request
+        if: steps.compare.outputs.needs_update == 'true'
+        uses: peter-evans/create-pull-request@v6
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          commit-message: "chore: bump bun to v${{ steps.latest.outputs.version }}"
+          title: "chore: bump bun to v${{ steps.latest.outputs.version }}"
+          body: |
+            Automated PR to update Bun to v${{ steps.latest.outputs.version }}.
+
+            Release notes: https://github.com/oven-sh/bun/releases/tag/bun-v${{ steps.latest.outputs.version }}
+          branch: "auto-update/bun-v${{ steps.latest.outputs.version }}"
+          base: main
+          labels: |
+            automated
+            dependencies
