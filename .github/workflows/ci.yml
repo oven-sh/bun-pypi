@@ -40,10 +40,12 @@ jobs:
         uses: astral-sh/setup-uv@v4
 
       - name: Install dependencies
-        run: uv sync --dev
+        run: uv pip install --system pytest pytest-mock hatchling -e .
 
       - name: Run tests
-        run: uv run pytest -v
+        run: pytest -v
+        env:
+          PYTHONPATH: scripts
 
   build:
     runs-on: ubuntu-latest
